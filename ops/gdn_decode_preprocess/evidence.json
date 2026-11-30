@@ -1,0 +1,223 @@
+{
+  "$schema": "operator-benchmark-evidence/v1",
+  "operator_name": "gdn_decode_preprocess",
+  "callsite": "vllm_ascend/ops/gdn.py:AscendGatedDeltaNetAttention.forward",
+  "environment": {
+    "device": "2x Ascend 910B2, TP=2",
+    "cann_version": "9.1.0",
+    "vllm_version": "0.28.1.post1.dev143+gf18cf803c",
+    "vllm_ascend_version": "0.25.1rc2 (74f0c0a27) + 456ce6db2",
+    "model": "Qwen3.5-35B-A3B",
+    "dtype": "bf16",
+    "cudagraph_mode": "FULL_AND_PIECEWISE",
+    "python": "/root/.venvs/vllm-ascend-npu",
+    "seed": 42,
+    "sampling": "greedy"
+  },
+  "shape_facts": {
+    "phase": "decode",
+    "M": "32/64/128",
+    "K": 4096,
+    "key_heads_per_rank": 8,
+    "value_heads_per_rank": 16,
+    "head_dim": 128,
+    "l1_workload": "random: 512 prompt tokens / 256 output tokens, single request"
+  },
+  "l0_microbenchmark": {
+    "status": "completed_positive_speedup",
+    "conclusion": "one Triton program per token writes q/k/v/g/beta in one pass, removing 2 l2norm, 1 gating and 5 slice copies",
+    "measurement": "NPUGraph, torch_npu.profiler Level1, device-side kernel_details.csv, warmup 10, iters 120, seed 42, P50/P90/P99",
+    "speedup": "3.586",
+    "raw_measurements": {
+      "32": {
+        "baseline_us_per_iter": 29.47,
+        "fused_p50_us": 8.22,
+        "fused_p90_us": 8.36,
+        "fused_p99_us": 8.42,
+        "speedup": 3.586,
+        "kernels_only_speedup": 2.263,
+        "extra_allocation_mb": 0.0
+      },
+      "64": {
+        "baseline_us_per_iter": 31.16,
+        "fused_p50_us": 11.6,
+        "fused_p90_us": 11.8,
+        "fused_p99_us": 11.96,
+        "speedup": 2.682,
+        "kernels_only_speedup": 1.78,
+        "extra_allocation_mb": 0.0
+      },
+      "128": {
+        "baseline_us_per_iter": 33.96,
+        "fused_p50_us": 13.74,
+        "fused_p90_us": 13.9,
+        "fused_p99_us": 14.0,
+        "speedup": 2.471,
+        "kernels_only_speedup": 1.592,
+        "extra_allocation_mb": 0.0
+      }
+    },
+    "memory_note": "torch allocator peak delta; NPU graph pool is outside this accounting",
+    "beyond_128_measurements": {
+      "256": {
+        "iters": 120,
+        "baseline_us": 38.3,
+        "fused_p50": 15.0,
+        "fused_p90": 15.16,
+        "fused_p99": 15.41,
+        "speedup": 2.55,
+        "kernels_only": 1.59
+      },
+      "512": {
+        "iters": 120,
+        "baseline_us": 43.7,
+        "fused_p50": 26.86,
+        "fused_p90": 27.0,
+        "fused_p99": 27.1,
+        "speedup": 1.63,
+        "kernels_only": 1.0
+      },
+      "1024": {
+        "iters": 120,
+        "baseline_us": 53.0,
+        "fused_p50": 46.86,
+        "fused_p90": 47.04,
+        "fused_p99": 47.31,
+        "speedup": 1.13,
+        "kernels_only": 0.67
+      }
+    },
+    "tier_cap_rationale": "one-program-per-token kernel loses per-kernel advantage as M grows: kernels-only speedup 2.26x@32 -> 1.59x@128 -> 1.00x@512 -> 0.67x@1024; above 256 the win is mostly copy elimination. The <=128 cap matches the measured decode tiers and the FULL-graph decode buckets."
+  },
+  "l3_numerical_guard": {
+    "passed": true,
+    "operator_unit_tests": "7/7",
+    "shape_pairings": "3/3 (M=32/64/128, q/k/v/g/beta)",
+    "serving_token_parity": "5/5",
+    "criterion": "one-veto; greedy token equality; no NaN/Inf"
+  },
+  "l4_attribution": {
+    "passed": true,
+    "expected_per_rank_on": 30,
+    "profiles": {
+      "off": {
+        "target_kernel": "_gdn_decode_preprocess",
+        "rank0_calls": 0,
+        "rank1_calls": 0,
+        "baseline_present": {
+          "rank0": {
+            "l2norm": 3840,
+            "gating": 1860
+          },
+          "rank1": {
+            "l2norm": 4080,
+            "gating": 1980
+          }
+        }
+      },
+      "on": {
+        "target_kernel": "_gdn_decode_preprocess",
+        "rank0_calls": 1862,
+        "rank1_calls": 1860,
+        "replays": 62,
+        "calls_per_replay": 30,
+        "p50_us": {
+          "rank0": 7.7,
+          "rank1": 7.74
+        },
+        "p90_us": {
+          "rank0": 8.12,
+          "rank1": 8.98
+        },
+        "p99_us": {
+          "rank0": 11.13,
+          "rank1": 11.6
+        }
+      }
+    },
+    "source": "v025-gdn-repair-prof-decode-profile (on) and gdn-l4-closed-profile (off), msprof export"
+  },
+  "serving_end_to_end": {
+    "tested": false,
+    "diagnostic_only": true,
+    "status": "pending_outer_loop",
+    "reason": "服务测量使用验证 harness（benchmark.py + ABBA），未走官方 serving_loop 归档流水线，无法生成 serving_sync 归档；正式服务结论待官方配对",
+    "service_diagnostic": {
+      "l1_primary": {
+        "random_512_256": -8.37,
+        "cross_long_prefix_2048_128": -8.05,
+        "stress_sharegpt_dynamic": -6.51,
+        "all_positive": true,
+        "token_mismatch_vs_aa": "0"
+      },
+      "l2_concurrency": {
+        "b32": {
+          "effective_noise_pct": 4.68,
+          "signal_over_noise": 0.86,
+          "delta_pct": -4.02
+        },
+        "b64": {
+          "effective_noise_pct": 2.82,
+          "signal_over_noise": 1.17,
+          "delta_pct": -3.3
+        },
+        "b128": {
+          "effective_noise_pct": 2.83,
+          "signal_over_noise": 0.67,
+          "delta_pct": -1.9
+        }
+      },
+      "l2_conclusion": "三个并发档均 within_noise；token 差异为并发非确定性（A/A 与 A/B 同量级）"
+    },
+    "not_run": [
+      "组合 A/B",
+      "MOD 五数据集"
+    ]
+  },
+  "status": "host_fork_candidate_measured",
+  "default_enabled": false,
+  "evidence_fingerprint": {
+    "host_fork_repo": "git@github.com:vLLM-HUST/vllm-ascend-hust.git",
+    "host_fork_branch": "work/gdn-decode-preprocess-host",
+    "host_commits": [
+      "674adfb1f",
+      "7c455926c",
+      "7813da87f"
+    ],
+    "validation_root": "prof-analysis-output/msagent-breakdown/qwen35-graph-validation",
+    "scripts": [
+      "gdn-decode-l0.py",
+      "summarize_l1_l2.py"
+    ],
+    "artifacts": [
+      "gdn-l0-summary.json",
+      "gdn-l0-profile/",
+      "gdn-l4-closed-profile/",
+      "gdn-l1-acceptance.json",
+      "gdn-l1-l2-abba.json"
+    ],
+    "baseline_host": "74f0c0a27",
+    "host_fork_base_branch": "based/split-batch-baseline",
+    "host_fork_base_commit": "78d0ab43f",
+    "historical_branch": "opt/v025-gdn-decode-fusion (74f0c0a27-based, commits 06e5f6834/b68324c05/456ce6db2)",
+    "rebase_validation": {
+      "operator_tests": "7/7 passed on rebased branch",
+      "smoke": "B32 decode switch-on, fused kernel hit 1869 calls per rank (30 layers x ~62 steps)"
+    },
+    "coordinate_note": "host PR #82 (gdn_qkv_norm, work/gdn-qkv-norm-host) will be closed after coordination; this unit solely owns the uniform-decode preprocessing path (<=128 tokens, gating included). The 2D (head, token) grid with do_not_specialize row counts remains a future extension for non-uniform or larger-M tiers.",
+    "host_merge_commit": "97696c296",
+    "host_fork_pr": "83",
+    "env_alias_commit": "82130e02a",
+    "env_alias_pr": "84"
+  },
+  "device_retests": [
+    {
+      "date": "2026-11-29",
+      "scope": "ABBA 1-token/64-token L1 (superseded by the random 512/256 run)"
+    },
+    {
+      "date": "2026-11-30",
+      "scope": "L0 controlled, L4 off/on attribution, L1 random 512/256 ABBA"
+    }
+  ]
+}
