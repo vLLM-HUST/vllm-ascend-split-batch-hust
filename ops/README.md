@@ -14,6 +14,7 @@
 | **已合入** | [`gdn_output_norm_fusion`](gdn_output_norm_fusion/REPORT.md) | `host_fork` | `integrated_host_fork_measured` | `VLLM_HUST_GDN_OUTPUT_NORM_FUSED=1` | `within_noise` |
 | **已合入** | [`gate_fp32`](gate_fp32/REPORT.md) | `plugin_carrier` | `integrated_plugin_measured` | `VLLM_HUST_GATE_FP32=1` | `within_noise` |
 | **待宿主提案** | [`gdn_qkv_norm`](gdn_qkv_norm/REPORT.md) | `host_fork` | `host_proposal_pending` | `unexposed` | `pending_outer_loop` |
+| **待宿主提案** | [`gdn_prefill_fused`](gdn_prefill_fused/REPORT.md) | `host_fork` | `host_proposal_pending` | `unexposed` | `pending_outer_loop` |
 | **已否定或历史归档** | [`gdn_norm_gate`](gdn_norm_gate/REPORT.md) | `plugin_carrier` | `superseded_by_host_fork` | `unexposed` | `superseded_by_host_fork` |
 | **已否定或历史归档** | [`moe_gate_merge`](moe_gate_merge/REPORT.md) | `rejected_exploration` | `default_off_negative_speedup` | `unexposed` | `negative_or_pending` |
 | **已否定或历史归档** | [`moe_gating_routing`](moe_gating_routing/REPORT.md) | `rejected_exploration` | `default_off_negative_speedup` | `unexposed` | `negative_or_pending` |
