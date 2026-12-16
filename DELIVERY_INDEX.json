@@ -153,6 +153,20 @@
       "serving_status": "pending_outer_loop"
     },
     {
+      "id": "gdn_prefill_fused",
+      "display_name": "GDN Prefill fusion",
+      "layer": "host_fork",
+      "directory": "ops/gdn_prefill_fused",
+      "readme": "ops/gdn_prefill_fused/README.md",
+      "report": "ops/gdn_prefill_fused/REPORT.md",
+      "evidence": "ops/gdn_prefill_fused/evidence.json",
+      "status": "host_proposal_pending",
+      "default_enabled": false,
+      "gate_env": "unexposed",
+      "l3_numerical_guard": "passed",
+      "serving_status": "pending_outer_loop"
+    },
+    {
       "id": "gdn_norm_gate",
       "display_name": "gdn_norm_gate (vllm_ascend/ops/gdn.py:255)",
       "layer": "plugin_carrier",

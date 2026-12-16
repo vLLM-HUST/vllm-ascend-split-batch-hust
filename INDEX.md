@@ -38,6 +38,7 @@
         - [`op/gdn_norm_gate`](ops/gdn_norm_gate/evidence.json)
       - [`op/gdn_split_ba`](ops/gdn_split_ba/evidence.json)
         - [`op/gdn_qkv_norm`](ops/gdn_qkv_norm/evidence.json)
+          - [`op/gdn_prefill_fused`](ops/gdn_prefill_fused/evidence.json)
         - [`op/gdn_split_fusion`](ops/gdn_split_fusion/evidence.json)
     - [`plan/ascend910b-2card`](experiments/ascend910b-2card/EXPERIMENT_PLAN.md)
       - [`op/moe_gating_routing`](ops/moe_gating_routing/evidence.json)
