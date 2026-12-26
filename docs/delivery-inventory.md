@@ -38,6 +38,7 @@
 退役守卫：`tests/test_runtime_patch_manifest_guard.py` 断言上述模块不再存在、`gate-fp32` 入口不再挂接源码变换、seam 断言表不再登记源码变换条目。
 
 宿主侧下沉算子索引：
+- **MoE Decode 单行分发 (`moe_decode_dispatch`)**：单行 BF16 输入与 8 路路由命中时在设备端一次生成重复激活、稳定逆置换与 type=2 有序分组表，供两段原生 GMM 跳过空专家；多行与不支持分支回退原路由。L0 微基准、L3 数值护栏与双卡 L4 调用归因已完成，服务侧仍待外环验证，`serving_status=pending_outer_loop`，默认关闭，不主张服务收益。见 [ops/moe_decode_dispatch](../ops/moe_decode_dispatch/REPORT.md)。宿主 PR #110（合并提交 `3c54c8b0`）。
 - **GDN Decode BF16 预处理融合 (`gdn_decode_preprocess`)**：每 token 一个 Triton program 一次写出 q/k/v/g/beta，保留 FP32 gate 与 recurrent ABI。L0 三档 2.47×–3.59×，L3 七项回归与三档数值对拍通过，L4 开启组每卡每步 30 次命中、关闭组 0 次；L0 显存增量与基线相同。服务 L1 主测（random 512→256、单请求、ABBA）步均 −8.37%，有效噪声 1.56%，逐字对拍 5/5。未跑 L1 压力/相位交叉与 L2，`serving_status=pending_outer_loop`，默认关闭，不主张整体服务收益。见 [ops/gdn_decode_preprocess](../ops/gdn_decode_preprocess/REPORT.md)。宿主分支 `opt/v025-gdn-decode-fusion`，修复提交 `456ce6db2`。
 - **GDN 卷积权重加载期预打包 (GDN conv-weight 转置外提与连续打包)**：专属报告与证据结构见 [ops/gdn_conv_pack](../ops/gdn_conv_pack/REPORT.md)。宿主分支 `work/d4-conv-pack`（宿主 PR #64，叠层于 PR #63）。
 - **GDN in_proj 输入投影权重加载期合并 (GDN 输入投影两次 MatMul 合一)**：专属报告与证据结构见 [ops/gdn_merge_inproj](../ops/gdn_merge_inproj/REPORT.md)。宿主分支 `work/w3f2-inproj-merge`（宿主 PR #63）。已有数值护栏、逐卡调用归因和当前服务配对，主测结论为 `within_noise`，不主张服务收益。

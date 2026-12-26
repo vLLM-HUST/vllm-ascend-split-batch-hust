@@ -1,0 +1,530 @@
+{
+  "$schema": "operator-benchmark-evidence/v1",
+  "operator_name": "moe_decode_dispatch",
+  "callsite": "vllm_ascend/ops/fused_moe/token_dispatcher.py:TokenDispatcherWithAllGather.token_dispatch",
+  "cohort": "BF16 Qwen3.5-35B-A3B, TP2, decode, no speculative decoding, prefix caching disabled, chunked prefill enabled",
+  "host_commits": {
+    "vllm": "f18cf803c5f63625e2c71253ddaf8b0bad0bad1a",
+    "vllm-ascend": "c2987c11f58e9ef7921527f3a259a1d630c0c996"
+  },
+  "default_enabled": false,
+  "proposed_gate": {
+    "mechanism": "additional_config.qwen35_moe_decode_dispatch=true",
+    "default": false,
+    "env_var": null
+  },
+  "proposed_service_route": {
+    "route": "vllm_ascend/ops/fused_moe/token_dispatcher.py:TokenDispatcherWithAllGather.token_dispatch",
+    "reader": "vllm_ascend/ascend_config.py",
+    "consumer": "vllm_ascend/ops/fused_moe/token_dispatcher.py",
+    "scope": "TokenDispatcherWithAllGather.token_dispatch",
+    "expression": "if self.use_decode_dispatch and self._can_dispatch_single_row(token_dispatch_input): moe_decode_dispatch.moe_decode_dispatch(hidden_states, topk_ids)",
+    "gate": "additional_config.qwen35_moe_decode_dispatch=true",
+    "default_enabled": false,
+    "env_var": null
+  },
+  "environment": {
+    "device": "Ascend910B2",
+    "world_size": 2,
+    "cann_version": "9.1.0",
+    "vllm_version": "0.28.1.post1.dev143+gf18cf803c.empty",
+    "vllm_ascend_version": "0.25.1rc2.dev154+hust.20260903.4.g432430529",
+    "triton_ascend": "3.2.2",
+    "torch": "2.13.0+cpu",
+    "torch_npu": "2.13.0.rc1",
+    "model": "Qwen3.5-35B-A3B",
+    "dtype": "bfloat16",
+    "cudagraph_mode": "FULL_AND_PIECEWISE",
+    "seed": 42,
+    "temperature": 0,
+    "model_files_sha256": "dd8605a0275c46de30bc88e968fd63f93fa3f608095d629c713c1b7c4d2795b7",
+    "engine_sha256": "53fd630f6e7cb17b8d0aa36f40cee6ebd965d3de4815c4ee4d9a537cd4574f32"
+  },
+  "shape_facts": {
+    "phase": "decode",
+    "batch_size": 1,
+    "prompt_tokens": 1024,
+    "decode_tokens": 1,
+    "output_tokens": 128,
+    "decode_steps": 32,
+    "layers": 40,
+    "m": 1,
+    "k": 2048,
+    "hidden_size": 2048,
+    "intermediate_width": 512,
+    "swiglu_width": 256,
+    "top_k": 8,
+    "num_experts": 256,
+    "local_experts": 256,
+    "w1_shape": [
+      256,
+      2048,
+      512
+    ],
+    "w2_shape": [
+      256,
+      256,
+      2048
+    ],
+    "x_shape": [
+      1,
+      2048
+    ],
+    "topk_ids_shape": [
+      1,
+      8
+    ],
+    "probs_shape": [
+      1,
+      8
+    ],
+    "routes": {
+      "distinct8": [
+        255,
+        1,
+        0,
+        42,
+        127,
+        2,
+        3,
+        254
+      ],
+      "repeated": [
+        9,
+        2,
+        2,
+        0,
+        2,
+        1,
+        2,
+        9
+      ],
+      "boundary": [
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ]
+    }
+  },
+  "l0_microbenchmark": {
+    "iters": 120,
+    "warmup": 12,
+    "repetitions_per_graph": 4,
+    "native_median_us": null,
+    "optimized_median_us": null,
+    "speedup": null,
+    "aggregation": "See l0_traces per case. No aggregate ratio.",
+    "peak_increment": [
+      {
+        "stage": "dispatch_only",
+        "stride": [
+          2048,
+          1
+        ],
+        "native_bytes": 16819200,
+        "candidate_bytes": 38400
+      },
+      {
+        "stage": "full_chain_distinct8",
+        "stride": [
+          2048,
+          1
+        ],
+        "native_bytes": 16861696,
+        "candidate_bytes": 16863232
+      },
+      {
+        "stage": "full_chain_repeated",
+        "stride": [
+          2048,
+          1
+        ],
+        "native_bytes": 16861696,
+        "candidate_bytes": 16863232
+      },
+      {
+        "stage": "full_chain_boundary",
+        "stride": [
+          2048,
+          1
+        ],
+        "native_bytes": 16861696,
+        "candidate_bytes": 16863232
+      }
+    ],
+    "peak_scope": "torch.npu allocation increase through graph capture and first replay, per arm",
+    "input": "one synthetic single-row Qwen3.5 MoE input, buffers reused",
+    "exit_code": 0,
+    "receipt_sha256": "ec1dfda4a77b25690cefbc09e1f4d3f2062d7ada7ddffd1a62ac6f446959d433"
+  },
+  "l3_numerical_guard": {
+    "passed": true,
+    "metric": "finite, same dtype, exact bitwise equality and exact generated token IDs; type-2 pairs reconstruct type-1 counts",
+    "max_abs_diff": 0,
+    "atol": 0,
+    "rtol": 0,
+    "different_elements": 0,
+    "nonfinite": 0,
+    "alias_rule": "exact match of expanded rows, inverse permutation, reconstructed 256-entry counts, ordered active prefix and empty suffix, both GMM outputs, unpermute output and generated tokens",
+    "reference": "native npu_moe_init_routing_v2 type=1 and full local chain with group_list_type=1",
+    "bench_receipt": {
+      "cases": [
+        "dispatch_only",
+        "full_chain_distinct8",
+        "full_chain_repeated",
+        "full_chain_boundary"
+      ],
+      "bit_exact": true
+    },
+    "unit_tests": {
+      "passed": 23,
+      "total": 23,
+      "exit_code": 0,
+      "includes": [
+        "test_ascend_config_default_is_off",
+        "test_single_row_hit_and_multi_row_fallback",
+        "test_cold_import_without_triton",
+        "test_static_dispatch_guards",
+        "test_dynamic_dispatch_guards",
+        "test_sparse_and_original_outputs"
+      ],
+      "rows": "1-row hit; 2-row and 8-row fallback to native npu_moe_init_routing"
+    },
+    "single_card_graph": {
+      "routes": 28,
+      "bit_exact": true,
+      "rtol": 0,
+      "atol": 0,
+      "cases": [
+        "all_zero",
+        "boundary_255",
+        "repeated",
+        "distinct8",
+        "24_random_permutations"
+      ]
+    },
+    "tp2_multi_token": {
+      "paired_requests": 36,
+      "rounds": 9,
+      "blocks": 2,
+      "output_tokens_per_request": 128,
+      "tokens": 4608,
+      "token_mismatches": 0,
+      "scope": "in_process_diagnostic"
+    }
+  },
+  "l4_attribution": {
+    "call_count_expected": 2560,
+    "call_count_actual": 2560,
+    "verified": true,
+    "scope": "32 decode steps, 40 layers, batch 1; complete local MoE decode path per layer and step, totals across ranks",
+    "unit": "complete local MoE decode path per layer and step, totals across ranks",
+    "duration_basis": "kernel_details.csv exclusive durations in microseconds for the Triton dispatch kernel or native MoeInitRoutingV3 routing; GroupedMatmulV5 occurrence counts per rank",
+    "ranks": {
+      "0": {
+        "shape": [
+          1,
+          2048
+        ],
+        "expected": 1280,
+        "B0": 0,
+        "B1": 1280,
+        "fallback": 0,
+        "duration_us": 27423.4,
+        "sha256": "7d5859dcf6fa4f4ac0a528cd1fcd1020ffbaf266b68fed5aefed1a86a68def9f",
+        "source_file": "runs/d1-moe-c2987c11f/l4-rank0.json",
+        "kernel": "_moe_decode_dispatch",
+        "baseline_kernel": "aclnnMoeInitRoutingV3_MoeInitRoutingV3_MoeInitRoutingV3",
+        "grouped_matmul_occurrences": {
+          "B0": 2560,
+          "B1": 2560
+        },
+        "timing_delta": {
+          "dispatch_B1_minus_B0_us": 13825.24,
+          "gmm_B1_minus_B0_us": -35284.98,
+          "dispatch_plus_gmm_B1_minus_B0_us": -21459.74
+        },
+        "stage_us": {
+          "B0": {
+            "triton_dispatch": "0.0",
+            "native_routing": "13598.16",
+            "gmm": "82168.9",
+            "total": "403381.1"
+          },
+          "B1": {
+            "triton_dispatch": "27423.4",
+            "native_routing": "0.0",
+            "gmm": "46883.92",
+            "total": "404871.5"
+          }
+        }
+      },
+      "1": {
+        "shape": [
+          1,
+          2048
+        ],
+        "expected": 1280,
+        "B0": 0,
+        "B1": 1280,
+        "fallback": 0,
+        "duration_us": 27400.54,
+        "sha256": "a2a4145756a3092e2680bb31e1edbae469c5bc6a03845c6fc548d75eeb9f7128",
+        "source_file": "runs/d1-moe-c2987c11f/l4-rank1.json",
+        "kernel": "_moe_decode_dispatch",
+        "baseline_kernel": "aclnnMoeInitRoutingV3_MoeInitRoutingV3_MoeInitRoutingV3",
+        "grouped_matmul_occurrences": {
+          "B0": 2560,
+          "B1": 2560
+        },
+        "timing_delta": {
+          "dispatch_B1_minus_B0_us": 14156.64,
+          "gmm_B1_minus_B0_us": -34990.46,
+          "dispatch_plus_gmm_B1_minus_B0_us": -20833.82
+        },
+        "stage_us": {
+          "B0": {
+            "triton_dispatch": "0.0",
+            "native_routing": "13243.9",
+            "gmm": "82323.74",
+            "total": "442221.02"
+          },
+          "B1": {
+            "triton_dispatch": "27400.54",
+            "native_routing": "0.0",
+            "gmm": "47333.28",
+            "total": "410337.48"
+          }
+        }
+      }
+    },
+    "l4_record_sha256": "5df913b2531f32fd117d2cc30dd075534ea7a817fa313653e8238bc678884288",
+    "attribution_sha256": "c437dbdb29970606a69bf9634f678db811a45447c05e3e692d850a6408a7820e",
+    "model_requests": 36,
+    "token_mismatches": 0
+  },
+  "serving_end_to_end": {
+    "tested": false,
+    "concurrency": null,
+    "speedup": null,
+    "status": "pending_outer_loop",
+    "diagnostic_only": true,
+    "reason": "Only in-process diagnostic measurements exist; no outer-loop serving collection.",
+    "not_run": [
+      "outer-loop serving pairing",
+      "combination A/B",
+      "MOD five-dataset acceptance"
+    ]
+  },
+  "acceptance_passed": null,
+  "evidence_fingerprint": {
+    "sha256": "ec1dfda4a77b25690cefbc09e1f4d3f2062d7ada7ddffd1a62ac6f446959d433",
+    "source_url": "urn:sha256:ec1dfda4a77b25690cefbc09e1f4d3f2062d7ada7ddffd1a62ac6f446959d433",
+    "scope": "L0 receipt"
+  },
+  "research_source": {
+    "path": "docs/optimization-history/rsi-qwen35_moe_decode_dispatch-5048f0e7b8cbfebf505acc16.json",
+    "sha256": "5048f0e7b8cbfebf505acc16fa2103c244d7c4c9b0681128cb8389a6d0274646",
+    "manifest_sha256": "9e1c4e39e153676a321ca9d0ec3bd8780682cb9568c8553e33fbeef0cc73f716",
+    "attribution_sha256": "c437dbdb29970606a69bf9634f678db811a45447c05e3e692d850a6408a7820e",
+    "patch_sha256": "0f6d80d9025901cf473d88e2b573e23bb0ea8c3e78ceb8130de0b51b8159c256",
+    "result_sha256": "ee285b6faf61ae59621c6e5a6150360ab7fe5995a95321411b5a2b86eeb11950",
+    "run": "d1-moe-c2987c11f",
+    "scope": "in_process_diagnostic"
+  },
+  "host_pr": {
+    "url": "https://github.com/vLLM-HUST/vllm-ascend-hust/pull/110",
+    "base_ref": "based/split-batch-baseline",
+    "merged_commit": "3c54c8b0bfe86fb8f7657c90284bfd0a50391ae8",
+    "merge_commit": "3c54c8b0bfe86fb8f7657c90284bfd0a50391ae8",
+    "head": "db7cd6e11be5241d2f5d2ded776eba5851678adf",
+    "tree": "2796ac7d66ad7b45635691174ad7286b6010aaa4",
+    "parent": "c2987c11f58e9ef7921527f3a259a1d630c0c996",
+    "patch_sha256": "0f6d80d9025901cf473d88e2b573e23bb0ea8c3e78ceb8130de0b51b8159c256",
+    "flag": "qwen35_moe_decode_dispatch",
+    "target": "ops/fused_moe/token_dispatcher.py"
+  },
+  "l0_traces": [
+    {
+      "kind": "l0_receipt_trace",
+      "operator": "moe_decode_dispatch",
+      "scope": "isolated single-row Qwen3.5 MoE dispatch and full local chain, synthetic BF16 inputs",
+      "source": {
+        "receipt_path": "/tmp/moe_decode_dispatch_l0_receipt.json",
+        "receipt_sha256": "ec1dfda4a77b25690cefbc09e1f4d3f2062d7ada7ddffd1a62ac6f446959d433"
+      },
+      "environment": {
+        "torch": "2.13.0+cpu",
+        "torch_npu": "2.13.0.rc1",
+        "device": "Ascend910B2",
+        "seed": 42,
+        "warmup": 12,
+        "repetitions_per_graph": 4,
+        "samples": 120,
+        "timing": "NPU events around graph replays, alternating order"
+      },
+      "receipt_argv": null,
+      "receipt_script_sha256": "9f284219918b1e345ebba302e03542631fc809e4d4b929348ac0519e63fa74a4",
+      "cases": [
+        {
+          "shape": {
+            "stage": "dispatch_only",
+            "dimensions": [
+              1,
+              2048
+            ],
+            "route": [
+              255,
+              1,
+              0,
+              42,
+              127,
+              2,
+              3,
+              254
+            ]
+          },
+          "stride": [
+            2048,
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 0.8654055604043812,
+          "baseline": {
+            "median_us": 21.844999864697456,
+            "p90_us": 26.43199972808361,
+            "p99_us": 30.055499896407127
+          },
+          "candidate": {
+            "median_us": 25.242500007152557,
+            "p90_us": 30.58950025588274,
+            "p99_us": 34.72154961898923
+          }
+        },
+        {
+          "shape": {
+            "stage": "full_chain_distinct8",
+            "dimensions": [
+              1,
+              2048
+            ],
+            "route": [
+              255,
+              1,
+              0,
+              42,
+              127,
+              2,
+              3,
+              254
+            ]
+          },
+          "stride": [
+            2048,
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 1.3620556422174637,
+          "baseline": {
+            "median_us": 101.04750096797943,
+            "p90_us": 105.39349839091301,
+            "p99_us": 106.97415068745613
+          },
+          "candidate": {
+            "median_us": 74.1874985396862,
+            "p90_us": 78.07050049304962,
+            "p99_us": 79.69915248453617
+          }
+        },
+        {
+          "shape": {
+            "stage": "full_chain_repeated",
+            "dimensions": [
+              1,
+              2048
+            ],
+            "route": [
+              9,
+              2,
+              2,
+              0,
+              2,
+              1,
+              2,
+              9
+            ]
+          },
+          "stride": [
+            2048,
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 1.3625096732052722,
+          "baseline": {
+            "median_us": 92.62000024318695,
+            "p90_us": 97.69650101661682,
+            "p99_us": 98.56455340981483
+          },
+          "candidate": {
+            "median_us": 67.97749921679497,
+            "p90_us": 73.14550280570984,
+            "p99_us": 73.61049883067608
+          }
+        },
+        {
+          "shape": {
+            "stage": "full_chain_boundary",
+            "dimensions": [
+              1,
+              2048
+            ],
+            "route": [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ]
+          },
+          "stride": [
+            2048,
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 1.5043511679922255,
+          "baseline": {
+            "median_us": 96.37250006198883,
+            "p90_us": 100.50600171089172,
+            "p99_us": 101.30004830658436
+          },
+          "candidate": {
+            "median_us": 64.06250223517418,
+            "p90_us": 68.23750287294388,
+            "p99_us": 69.59135107696056
+          }
+        }
+      ],
+      "case_summary": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0
+      }
+    }
+  ]
+}

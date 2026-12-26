@@ -300,6 +300,20 @@
         "scope": "uniform decode, 0 < num_actual_tokens <= 128, bf16, TP2, head_dim 128; gate: additional_config.qwen35_gdn_decode_preprocess or env VLLM_HUST_GDN_DECODE_PREPROCESS=1",
         "expression": "fused_gdn_decode_preprocess(mixed_qkv_non_spec, a, b, A_log, dt_bias, num_k_heads // tp_size)"
       }
+    },
+    {
+      "id": "moe_decode_dispatch",
+      "display_name": "MoE Decode Single-Row Dispatch",
+      "layer": "host_fork",
+      "directory": "ops/moe_decode_dispatch",
+      "readme": "ops/moe_decode_dispatch/README.md",
+      "report": "ops/moe_decode_dispatch/REPORT.md",
+      "evidence": "ops/moe_decode_dispatch/evidence.json",
+      "status": "l0_measured_pending_outer_loop",
+      "default_enabled": false,
+      "gate_env": "unexposed",
+      "l3_numerical_guard": "passed",
+      "serving_status": "pending_outer_loop"
     }
   ]
 }
