@@ -1,0 +1,515 @@
+{
+  "$schema": "operator-benchmark-evidence/v1",
+  "operator_name": "gdn_prefill_fused",
+  "callsite": "vllm_ascend/ops/gdn.py, AscendGatedDeltaNetAttention._forward_core and shared output norm",
+  "cohort": "BF16 Qwen3.5-35B-A3B, TP2, no speculative decoding, prefix caching disabled, chunked prefill enabled",
+  "host_commits": {
+    "vllm": "f18cf803c5f63625e2c71253ddaf8b0bad0bad1a",
+    "vllm-ascend": "432430529560260f942b880c609c590fe2ba7752"
+  },
+  "proposed_gate_env": "VLLM_HUST_GDN_PREFILL_FUSED=1",
+  "proposed_service_route": {
+    "reader": "vllm_ascend/envs.py",
+    "consumer": "vllm_ascend/ops/gdn.py",
+    "scope": "AscendGatedDeltaNetAttention._forward_core",
+    "expression": "fused_ssm_state_scatter_cast(ssm_state, prefill_state_indices, last_recurrent_state)"
+  },
+  "environment": {
+    "device": "Ascend910B2",
+    "world_size": 2,
+    "cann_version": "9.1.0",
+    "vllm_version": "0.28.1.post1.dev143+gf18cf803c.empty",
+    "vllm_ascend_version": "0.25.1rc2.dev125+hust.20260903.4.g74f0c0a27",
+    "triton_ascend": "3.2.2",
+    "model": "Qwen3.5-35B-A3B",
+    "model_config_sha256": "5e4d7f74fec2f360eb9cfbfcd6ec0c4c76e684d3a11caaed259d9fd9bfbc7944",
+    "dtype": "bfloat16",
+    "cudagraph_mode": "FULL_AND_PIECEWISE",
+    "seed": 42,
+    "temperature": 0
+  },
+  "shape_facts": {
+    "phase": "prefill",
+    "batch_size": 32,
+    "prompt_tokens": 1024,
+    "decode_tokens": 1,
+    "m": 8192,
+    "k": 2048,
+    "n": 6144,
+    "projection": "QKVZ on each rank",
+    "conv_kernel": 4,
+    "key_heads": 16,
+    "value_heads": 32,
+    "key_dim": 128,
+    "value_dim": 128,
+    "state_per_slot": [
+      16,
+      128,
+      128
+    ],
+    "state_dtype": "float32",
+    "packed_width": 4096,
+    "slot_stride": [
+      1,
+      2,
+      3
+    ],
+    "padding": -1
+  },
+  "l0_microbenchmark": {
+    "iters": 120,
+    "warmup": 12,
+    "native_median_us": null,
+    "optimized_median_us": null,
+    "speedup": null,
+    "aggregation": "See l0_traces per case. No aggregate ratio.",
+    "peak_increment": [
+      {
+        "stage": "preprocess",
+        "stride": [
+          4096,
+          1
+        ],
+        "native_bytes": 67897856,
+        "candidate_bytes": 67897856
+      },
+      {
+        "stage": "gather_first",
+        "stride": [
+          1
+        ],
+        "native_bytes": 25167360,
+        "candidate_bytes": 4194816
+      },
+      {
+        "stage": "scatter",
+        "stride": [
+          1
+        ],
+        "native_bytes": 25167872,
+        "candidate_bytes": 0
+      },
+      {
+        "stage": "gather_mixed",
+        "stride": [
+          2
+        ],
+        "native_bytes": 25167872,
+        "candidate_bytes": 4194816
+      },
+      {
+        "stage": "scatter",
+        "stride": [
+          2
+        ],
+        "native_bytes": 25168384,
+        "candidate_bytes": 0
+      },
+      {
+        "stage": "output_norm",
+        "stride": [
+          6144,
+          1
+        ],
+        "native_bytes": 67634688,
+        "candidate_bytes": 33554944
+      }
+    ],
+    "peak_scope": "torch.npu allocation increase through graph capture and first replay, per arm",
+    "input": "one synthetic TP shard, buffers reused",
+    "exit_code": 0,
+    "receipt_sha256": "5adda46c8a00f94a6b487dcfca7dddad4c65a867d98acfa9244ad0066fbb6ccd"
+  },
+  "l3_numerical_guard": {
+    "passed": true,
+    "metric": "finite, same dtype, exact elementwise equality and exact generated token IDs",
+    "max_abs_diff": 0,
+    "atol": 0,
+    "rtol": 0,
+    "checks_per_device": {
+      "npu:0": 86,
+      "npu:1": 86
+    },
+    "cases": [
+      "metadata_matrix",
+      "support_and_load_guards",
+      "none_first_mixed_reread",
+      "align_gather_mixed",
+      "negative_sentinel_and_conservative",
+      "local_first",
+      "local_mixed_continuation",
+      "local_reread",
+      "decode_fp32",
+      "decode_bf16",
+      "decode_and_prefill",
+      "none_reserved1_no_draft"
+    ],
+    "different_elements": 0,
+    "nonfinite": 0,
+    "alias_rule": "in-place scatter, preserve every unselected slot, reject negative writes",
+    "reference": "original NPU path, FP32 state pool and BF16 intermediate rounding",
+    "host_tests": {
+      "passed": 8,
+      "exit_code": 0,
+      "result_sha256": "dc9ba72d30976ad45aae703a7b43670f86ece6177135aefee32204500b8ef77f"
+    },
+    "reproduction": {
+      "harness_sha256": "01a87fe5abbbf13e2c7160f192b217d9be4b3b8f4bbe26bef7279e462eb3060d",
+      "results_sha256": "52d8fcd3daed0fb789d1be8817bf3d93275a672533f963ba72e23a133d1eee25",
+      "only_host_tests_changed_after_replay": true
+    },
+    "multi_token": {
+      "batch": 4,
+      "prompt_tokens": 2304,
+      "output_tokens": 16,
+      "rounds": 2,
+      "requests": 8,
+      "tokens": 128,
+      "token_mismatches": 0,
+      "controls": "clean host vs candidate via env only",
+      "reference_sha256": "7c825e22c5efcb72efe80e676296bd2377f131469f923d3b5148981ecaefabed",
+      "candidate_sha256": "084ee6624a21ddfe21bb4e33a1c139fa1762d99ee091c091771096077cb914f1"
+    }
+  },
+  "failures": [
+    {
+      "stage": "previous implementation",
+      "issue": "stride-two block table misaddressed state slots",
+      "resolution": "respect index and mask strides, compare full cache and next reads"
+    },
+    {
+      "stage": "regression test",
+      "issue": "offset view had a valid final slot, expected value assumed padding",
+      "resolution": "derive oracle from the view and mask",
+      "exit_code": 1,
+      "log_sha256": "98c4aa132ab78861399950261729e3114d4da3c88a3083f9394743a28a719e63"
+    },
+    {
+      "stage": "first microbenchmark startup",
+      "issue": "device adapter import cycle",
+      "resolution": "initialize ops package first",
+      "exit_code": 1,
+      "log_sha256": "8080bef953db4961fbca09151c872bc4b3968023d433f29cc651b9143b3f8f5f"
+    }
+  ],
+  "l4_attribution": {
+    "call_count_expected": 240,
+    "call_count_actual": 240,
+    "verified": true,
+    "scope": "first chunks only, 4 steps per rank, 8 requests per step, 30 linear attention layers",
+    "unit": "complete path per layer and step, totals across ranks",
+    "duration_basis": "sum of three exclusive candidate kernels in microseconds, excluding the shared core and zero fill",
+    "ranks": {
+      "0": {
+        "shape": [
+          8192,
+          4096
+        ],
+        "expected": 120,
+        "B0": 0,
+        "B1": 120,
+        "fallback": 0,
+        "duration_us": 34239.647,
+        "sha256": "777808989882076ec0f3ef33e059e64ce8315ce94e96673b333d453649005dca",
+        "duration_ops": [
+          "_gdn_prefill_preprocess_kernel",
+          "_scatter_cast_ssm_persistent",
+          "_strided_z_rmsnorm_gated_kernel"
+        ],
+        "stage_us": {
+          "B0": {
+            "_gdn_prefill_preprocess_kernel": "0",
+            "_scatter_cast_ssm_persistent": "0",
+            "_strided_z_rmsnorm_gated_kernel": "0",
+            "state_zero": "0",
+            "common_output_zero": "2365.921",
+            "common_core": "295299.333",
+            "state_index": "16486.185",
+            "clear": "1211.166",
+            "index_put": "22242.536",
+            "baseline_norm": "13926.220"
+          },
+          "B1": {
+            "_gdn_prefill_preprocess_kernel": "16172.784",
+            "_scatter_cast_ssm_persistent": "2411.648",
+            "_strided_z_rmsnorm_gated_kernel": "15655.215",
+            "state_zero": "1131.839",
+            "common_output_zero": "2220.543",
+            "common_core": "291897.867",
+            "state_index": "0",
+            "clear": "0",
+            "index_put": "0",
+            "baseline_norm": "0"
+          }
+        }
+      },
+      "1": {
+        "shape": [
+          8192,
+          4096
+        ],
+        "expected": 120,
+        "B0": 0,
+        "B1": 120,
+        "fallback": 0,
+        "duration_us": 35272.84,
+        "sha256": "4d9d78254262901c66ca409a6a5c6d288d65e86665fc376976d3aeec1215ed26",
+        "duration_ops": [
+          "_gdn_prefill_preprocess_kernel",
+          "_scatter_cast_ssm_persistent",
+          "_strided_z_rmsnorm_gated_kernel"
+        ],
+        "stage_us": {
+          "B0": {
+            "_gdn_prefill_preprocess_kernel": "0",
+            "_scatter_cast_ssm_persistent": "0",
+            "_strided_z_rmsnorm_gated_kernel": "0",
+            "state_zero": "0",
+            "common_output_zero": "2213.263",
+            "common_core": "295552.130",
+            "state_index": "16355.346",
+            "clear": "1271.967",
+            "index_put": "22395.215",
+            "baseline_norm": "13979.597"
+          },
+          "B1": {
+            "_gdn_prefill_preprocess_kernel": "17235.374",
+            "_scatter_cast_ssm_persistent": "2491.454",
+            "_strided_z_rmsnorm_gated_kernel": "15546.012",
+            "state_zero": "1130.299",
+            "common_output_zero": "2292.573",
+            "common_core": "294054.774",
+            "state_index": "0",
+            "clear": "0",
+            "index_put": "0",
+            "baseline_norm": "0"
+          }
+        }
+      }
+    },
+    "attribution_sha256": "a2b95929224ec941e6cf5ee55d9b4a77eb399f1ad2b40abfeffc84e15e98f829",
+    "model_requests": 896,
+    "token_mismatches": 0
+  },
+  "serving_end_to_end": {
+    "tested": false,
+    "concurrency": null,
+    "speedup": null
+  },
+  "acceptance_passed": null,
+  "evidence_fingerprint": {
+    "sha256": "5adda46c8a00f94a6b487dcfca7dddad4c65a867d98acfa9244ad0066fbb6ccd",
+    "source_url": "urn:sha256:5adda46c8a00f94a6b487dcfca7dddad4c65a867d98acfa9244ad0066fbb6ccd",
+    "scope": "L0 receipt"
+  },
+  "research_source": {
+    "patch_sha256": "6386b374507ae0a77fe37091ee91da121ef795987df3bc757d946a14dfd0cc68",
+    "manifest_sha256": "139746a4c520cfa7f658a1351fb31cd769a018712edaca0185693032147a0ab0",
+    "host_head": "2b0a7a18532e24e87ef236a83261ac68e2eb78d6"
+  },
+  "host_pr": {
+    "url": "https://github.com/vLLM-HUST/vllm-ascend-hust/pull/86",
+    "base_ref": "based/split-batch-baseline",
+    "head": "2b0a7a18532e24e87ef236a83261ac68e2eb78d6",
+    "tree": "b0a358b082ea44bc0da029f15b103ad8a25170ff",
+    "flag": "qwen35_gdn_prefill_fused",
+    "target": "ops/gdn.py"
+  },
+  "l0_traces": [
+    {
+      "kind": "l0_receipt_trace",
+      "operator": "gdn_prefill_fused",
+      "scope": "isolated TP2 shard, synthetic BF16 inputs",
+      "source": {
+        "receipt_path": "l0.json",
+        "receipt_sha256": "5adda46c8a00f94a6b487dcfca7dddad4c65a867d98acfa9244ad0066fbb6ccd"
+      },
+      "environment": {
+        "torch": "2.13.0+cpu",
+        "torch_npu": "2.13.0.rc1",
+        "device": "Ascend910B2",
+        "seed": 42,
+        "warmup": 12,
+        "repetitions_per_graph": 4,
+        "samples": 120,
+        "timing": "NPU events around graph replays, alternating order"
+      },
+      "receipt_argv": null,
+      "receipt_script_sha256": "22fecb1856b746e78ec9aed720bdb7b54003b41ea7b5bdc27509f01c2d3f3977",
+      "cases": [
+        {
+          "shape": {
+            "stage": "preprocess",
+            "dimensions": [
+              8192,
+              4096
+            ]
+          },
+          "stride": [
+            4096,
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 0.99504625338075,
+          "baseline": {
+            "median_us": 147.6375013589859,
+            "p90_us": 148.76849800348282,
+            "p99_us": 163.40794786810875
+          },
+          "candidate": {
+            "median_us": 148.37250113487244,
+            "p90_us": 152.83499658107758,
+            "p99_us": 158.41445222496986
+          }
+        },
+        {
+          "shape": {
+            "stage": "gather_first",
+            "dimensions": [
+              8,
+              16,
+              128,
+              128
+            ]
+          },
+          "stride": [
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 5.273628492473384,
+          "baseline": {
+            "median_us": 132.93499499559402,
+            "p90_us": 134.8659947514534,
+            "p99_us": 138.147554397583
+          },
+          "candidate": {
+            "median_us": 25.207500904798508,
+            "p90_us": 28.916499577462673,
+            "p99_us": 33.56985069811344
+          }
+        },
+        {
+          "shape": {
+            "stage": "scatter",
+            "dimensions": [
+              8,
+              16,
+              128,
+              128
+            ]
+          },
+          "stride": [
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 7.86842599021155,
+          "baseline": {
+            "median_us": 204.22499626874924,
+            "p90_us": 207.97600150108337,
+            "p99_us": 212.50179886817932
+          },
+          "candidate": {
+            "median_us": 25.954999960958958,
+            "p90_us": 29.893999733030796,
+            "p99_us": 36.58304996788502
+          }
+        },
+        {
+          "shape": {
+            "stage": "gather_mixed",
+            "dimensions": [
+              8,
+              16,
+              128,
+              128
+            ]
+          },
+          "stride": [
+            2
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 5.467883284992388,
+          "baseline": {
+            "median_us": 132.58250057697296,
+            "p90_us": 133.30649882555008,
+            "p99_us": 134.51645508408546
+          },
+          "candidate": {
+            "median_us": 24.247500114142895,
+            "p90_us": 28.213499300181866,
+            "p99_us": 30.369600281119347
+          }
+        },
+        {
+          "shape": {
+            "stage": "scatter",
+            "dimensions": [
+              8,
+              16,
+              128,
+              128
+            ]
+          },
+          "stride": [
+            2
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 8.469541925221955,
+          "baseline": {
+            "median_us": 207.16499537229538,
+            "p90_us": 209.40299779176712,
+            "p99_us": 214.08929765224457
+          },
+          "candidate": {
+            "median_us": 24.45999998599291,
+            "p90_us": 27.873999997973442,
+            "p99_us": 30.902000032365322
+          }
+        },
+        {
+          "shape": {
+            "stage": "output_norm",
+            "dimensions": [
+              8192,
+              16,
+              128
+            ]
+          },
+          "stride": [
+            6144,
+            1
+          ],
+          "atol": 0,
+          "rtol": 0,
+          "passed": true,
+          "speedup": 1.0658805912555156,
+          "baseline": {
+            "median_us": 137.8450021147728,
+            "p90_us": 142.04499274492264,
+            "p99_us": 150.81650361418724
+          },
+          "candidate": {
+            "median_us": 129.3249949812889,
+            "p90_us": 133.85099470615387,
+            "p99_us": 135.1816527545452
+          }
+        }
+      ],
+      "case_summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0
+      }
+    }
+  ]
+}

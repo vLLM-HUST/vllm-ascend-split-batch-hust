@@ -47,6 +47,7 @@
 - **GDN Part 3 Output Norm 与 Rearrange 融合 (`gdn_output_norm_fusion`)**：在 GDN 输出端将 RMSNormGated 与 einops rearrange 融合为单步 Triton 算子，直接写入连续 2D 张量直通投影层。见 [ops/gdn_output_norm_fusion](../ops/gdn_output_norm_fusion/REPORT.md)。宿主分支 `work/gdn-output-norm-fusion`。
 
 探索、负性能留存与待外环算子索引：
+- **GDN Prefill 融合 (`gdn_prefill_fused`)** 包含首块清零、按步幅读写状态和输出归一化。宿主提案仍待审核，当前基线无公开入口。见[算子报告](../ops/gdn_prefill_fused/REPORT.md)。
 - **GDN QKV 解包与 L2Norm 融合 (`gdn_qkv_norm`)**：专属报告与证据结构见 [ops/gdn_qkv_norm](../ops/gdn_qkv_norm/REPORT.md)。单算子微基准与数值护栏已有测量；注册已撤回、当前无公开接入（`gate_env=unexposed`），[宿主提案](../host-proposals/GDN-qkv-norm/OWNERSHIP.md)部署前不排服务验证，不得据单算子结果主张收益。
 - **MoE 双门合并 (`moe_gate_merge`)**：专属报告与证据结构见 [ops/moe_gate_merge](../ops/moe_gate_merge/REPORT.md)。虽然纯 MatMul 有微弱加速，但非对齐切片搬运带来额外开销，流水线跑输原生分离方案，按规范留存负性能事实，不予集成。
 - **MoE Gating 与 Token Routing 融合 (`moe_gating_routing`)**：专属报告与证据结构见 [ops/moe_gating_routing](../ops/moe_gating_routing/REPORT.md)。宿主底层深度集成 CANN 专用硬件指令（`npu_moe_gating_top_k` 与 `npu_moe_init_routing_v2`），纯软件级分箱与散布搬运跑输专用硬件指令，按规范留存负性能事实，不予集成。
