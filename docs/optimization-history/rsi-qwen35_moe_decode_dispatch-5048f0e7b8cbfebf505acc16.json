@@ -1,0 +1,109 @@
+{
+  "schema": "rsi-research/v2",
+  "candidate": "qwen35_moe_decode_dispatch",
+  "operator": null,
+  "scope": "in_process_diagnostic",
+  "status": "measured",
+  "verdict": "verified_faster",
+  "acceptance_passed": null,
+  "host_commits": {
+    "vllm": "f18cf803c5f63625e2c71253ddaf8b0bad0bad1a",
+    "vllm-ascend": "c2987c11f58e9ef7921527f3a259a1d630c0c996"
+  },
+  "environment": {
+    "hardware": "Ascend910B2",
+    "dtype": "bfloat16",
+    "tp": 2,
+    "configured_graph": "FULL_AND_PIECEWISE",
+    "model_files_sha256": "dd8605a0275c46de30bc88e968fd63f93fa3f608095d629c713c1b7c4d2795b7",
+    "engine_sha256": "53fd630f6e7cb17b8d0aa36f40cee6ebd965d3de4815c4ee4d9a537cd4574f32"
+  },
+  "archive_uri": "urn:sha256:9e1c4e39e153676a321ca9d0ec3bd8780682cb9568c8553e33fbeef0cc73f716",
+  "manifest_sha256": "9e1c4e39e153676a321ca9d0ec3bd8780682cb9568c8553e33fbeef0cc73f716",
+  "workload": {
+    "phase": "decode",
+    "batch": 1,
+    "input_len": 1024,
+    "output_len": 128,
+    "decode_steps": 32,
+    "primary": "tpot_s",
+    "rounds": 9,
+    "blocks": 2,
+    "noise_floor": 0.01
+  },
+  "workload_sha256": "b596248a2f37bc770bff1e5cc792cd1983ca92623caa00b693ff1f8f57bd3747",
+  "provenance": {
+    "agent_sha256": "552aa89afe49f9ba3aa2b3de35429ff50bac766f5341b08444b54f4335590ba1",
+    "environment_sha256": "aeebfa29fec0b03642fead7b48ce1c3040c91c62ebe75ec44c9db1e7dce5f489",
+    "patch_sha256": "0f6d80d9025901cf473d88e2b573e23bb0ea8c3e78ceb8130de0b51b8159c256",
+    "result_sha256": "ee285b6faf61ae59621c6e5a6150360ab7fe5995a95321411b5a2b86eeb11950",
+    "arms_sha256": "4abc88f7a5e79df9f3012ba038940ad1f6cf5602670bf4c313ef850042f5bec5",
+    "verification": "local"
+  },
+  "measurement": {
+    "verdict": "review_signal",
+    "stopped_at": null,
+    "requests": 36,
+    "token_mismatches": 0,
+    "metrics": [
+      {
+        "name": "output_tokens_per_s",
+        "median_b1_over_b0": 1.0493055056436527,
+        "gain": 0.04930550564365266,
+        "noise": 0.03728744675262201
+      },
+      {
+        "name": "tpot_s",
+        "median_b1_over_b0": 0.942884268619526,
+        "gain": 0.05711573138047399,
+        "noise": 0.020782226089251354
+      },
+      {
+        "name": "ttft_s",
+        "median_b1_over_b0": 1.0016692932875535,
+        "gain": -0.0016692932875534972,
+        "noise": 0.15679980842577476
+      }
+    ],
+    "sign_test_p": 0.25
+  },
+  "attribution": {
+    "verdict": "verified_faster",
+    "hit": true,
+    "ranks": {
+      "0": {
+        "shape": [
+          1,
+          2048
+        ],
+        "expected": 1280,
+        "B0": 0,
+        "B1": 1280,
+        "fallback": 0,
+        "sha256": "7d5859dcf6fa4f4ac0a528cd1fcd1020ffbaf266b68fed5aefed1a86a68def9f",
+        "duration_us": 27423.4
+      },
+      "1": {
+        "shape": [
+          1,
+          2048
+        ],
+        "expected": 1280,
+        "B0": 0,
+        "B1": 1280,
+        "fallback": 0,
+        "sha256": "a2a4145756a3092e2680bb31e1edbae469c5bc6a03845c6fc548d75eeb9f7128",
+        "duration_us": 27400.54
+      }
+    },
+    "sha256": "c437dbdb29970606a69bf9634f678db811a45447c05e3e692d850a6408a7820e"
+  },
+  "host_pr": {
+    "url": "https://github.com/vLLM-HUST/vllm-ascend-hust/pull/110",
+    "base_ref": "based/split-batch-baseline",
+    "head": "db7cd6e11be5241d2f5d2ded776eba5851678adf",
+    "tree": "2796ac7d66ad7b45635691174ad7286b6010aaa4",
+    "flag": "qwen35_moe_decode_dispatch",
+    "target": "ops/fused_moe/token_dispatcher.py"
+  }
+}

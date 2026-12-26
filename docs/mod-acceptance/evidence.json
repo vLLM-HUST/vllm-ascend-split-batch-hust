@@ -261,7 +261,8 @@
         "moe_gating_routing": "Rejected exploration; retain history, no service retest",
         "moe_down_residual_norm": "No exposed independent service implementation; direction or isolated candidate record only; outside this combination",
         "ffn_activation": "No exposed independent service implementation; direction or isolated candidate record only; outside this combination",
-        "gdn_decode_preprocess": "Host-integrated (vllm-ascend-hust PR #83, merge 97696c296) with complete L0/L3/L4 guards; single-operator service pairing not established (L2 concurrency within noise, L1 single-request diagnostic only); outside this frozen combination until a serving conclusion exists"
+        "gdn_decode_preprocess": "Host-integrated (vllm-ascend-hust PR #83, merge 97696c296) with complete L0/L3/L4 guards; single-operator service pairing not established (L2 concurrency within noise, L1 single-request diagnostic only); outside this frozen combination until a serving conclusion exists",
+        "moe_decode_dispatch": "Host PR #110 merged into based/split-batch-baseline (3c54c8b0), default off via additional_config without an exposed env gate; excluded until outer-loop serving and fresh combination guards."
       },
       "arms": {
         "off": {
