@@ -38,7 +38,7 @@
 退役守卫：`tests/test_runtime_patch_manifest_guard.py` 断言上述模块不再存在、`gate-fp32` 入口不再挂接源码变换、seam 断言表不再登记源码变换条目。
 
 宿主侧下沉算子索引：
-- **MoE Decode 单行分发 (`moe_decode_dispatch`)**：单行 BF16 输入与 8 路路由命中时在设备端一次生成重复激活、稳定逆置换与 type=2 有序分组表，供两段原生 GMM 跳过空专家；多行与不支持分支回退原路由。L0 微基准、L3 数值护栏与双卡 L4 调用归因已完成，服务侧仍待外环验证，`serving_status=pending_outer_loop`，默认关闭，不主张服务收益。见 [ops/moe_decode_dispatch](../ops/moe_decode_dispatch/REPORT.md)。宿主 PR #110（合并提交 `3c54c8b0`）。
+- **MoE Decode 单行分发 (`moe_decode_dispatch`)**：单行 BF16 输入与 8 路路由命中时在设备端一次生成重复激活、稳定逆置换与 type=2 有序分组表，供两段原生 GMM 跳过空专家；多行与不支持分支回退原路由。L0 微基准、L3 数值护栏与双卡 L4 调用归因已完成，门控统一为 `VLLM_HUST_MOE_DECODE_DISPATCH=1`（默认关闭），服务侧仍待外环验证，`serving_status=pending_outer_loop`，不主张服务收益。见 [ops/moe_decode_dispatch](../ops/moe_decode_dispatch/REPORT.md)。宿主 PR #110（合并提交 `3c54c8b0`）与 PR #111（门控统一，合并提交 `6cae2f6b`）。
 - **GDN Decode BF16 预处理融合 (`gdn_decode_preprocess`)**：每 token 一个 Triton program 一次写出 q/k/v/g/beta，保留 FP32 gate 与 recurrent ABI。L0 三档 2.47×–3.59×，L3 七项回归与三档数值对拍通过，L4 开启组每卡每步 30 次命中、关闭组 0 次；L0 显存增量与基线相同。服务 L1 主测（random 512→256、单请求、ABBA）步均 −8.37%，有效噪声 1.56%，逐字对拍 5/5。未跑 L1 压力/相位交叉与 L2，`serving_status=pending_outer_loop`，默认关闭，不主张整体服务收益。见 [ops/gdn_decode_preprocess](../ops/gdn_decode_preprocess/REPORT.md)。宿主分支 `opt/v025-gdn-decode-fusion`，修复提交 `456ce6db2`。
 - **GDN 卷积权重加载期预打包 (GDN conv-weight 转置外提与连续打包)**：专属报告与证据结构见 [ops/gdn_conv_pack](../ops/gdn_conv_pack/REPORT.md)。宿主分支 `work/d4-conv-pack`（宿主 PR #64，叠层于 PR #63）。
 - **GDN in_proj 输入投影权重加载期合并 (GDN 输入投影两次 MatMul 合一)**：专属报告与证据结构见 [ops/gdn_merge_inproj](../ops/gdn_merge_inproj/REPORT.md)。宿主分支 `work/w3f2-inproj-merge`（宿主 PR #63）。已有数值护栏、逐卡调用归因和当前服务配对，主测结论为 `within_noise`，不主张服务收益。
@@ -48,7 +48,7 @@
 - **GDN Part 3 Output Norm 与 Rearrange 融合 (`gdn_output_norm_fusion`)**：在 GDN 输出端将 RMSNormGated 与 einops rearrange 融合为单步 Triton 算子，直接写入连续 2D 张量直通投影层。见 [ops/gdn_output_norm_fusion](../ops/gdn_output_norm_fusion/REPORT.md)。宿主分支 `work/gdn-output-norm-fusion`。
 
 探索、负性能留存与待外环算子索引：
-- **GDN Prefill 融合 (`gdn_prefill_fused`)** 包含首块清零、按步幅读写状态和输出归一化。宿主提案仍待审核，当前基线无公开入口。见[算子报告](../ops/gdn_prefill_fused/REPORT.md)。
+- **GDN Prefill 融合 (`gdn_prefill_fused`)**：包含首块清零、按步幅读写状态和输出归一化。已随宿主 PR #86（合并提交 `ff5d6cb3`）合入 `based/split-batch-baseline`，并由 PR #111（合并提交 `6cae2f6b`）统一收敛为 `VLLM_HUST_GDN_PREFILL_FUSED=1`（默认关闭）；服务侧仍待外环验证，`serving_status=pending_outer_loop`，不主张服务收益。见[算子报告](../ops/gdn_prefill_fused/REPORT.md)。
 - **GDN QKV 解包与 L2Norm 融合 (`gdn_qkv_norm`)**：专属报告与证据结构见 [ops/gdn_qkv_norm](../ops/gdn_qkv_norm/REPORT.md)。单算子微基准与数值护栏已有测量；注册已撤回、当前无公开接入（`gate_env=unexposed`），[宿主提案](../host-proposals/GDN-qkv-norm/OWNERSHIP.md)部署前不排服务验证，不得据单算子结果主张收益。
 - **MoE 双门合并 (`moe_gate_merge`)**：专属报告与证据结构见 [ops/moe_gate_merge](../ops/moe_gate_merge/REPORT.md)。虽然纯 MatMul 有微弱加速，但非对齐切片搬运带来额外开销，流水线跑输原生分离方案，按规范留存负性能事实，不予集成。
 - **MoE Gating 与 Token Routing 融合 (`moe_gating_routing`)**：专属报告与证据结构见 [ops/moe_gating_routing](../ops/moe_gating_routing/REPORT.md)。宿主底层深度集成 CANN 专用硬件指令（`npu_moe_gating_top_k` 与 `npu_moe_init_routing_v2`），纯软件级分箱与散布搬运跑输专用硬件指令，按规范留存负性能事实，不予集成。
